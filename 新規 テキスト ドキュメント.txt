@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>九州 ひとり親家庭支援ナビ（本番用ミニマム）</title>
+<meta name="description" content="九州のひとり親家庭向け支援を公的・民間横断で検索／比較／共有できるシンプルなWebアプリ。" />
+<style>
+  :root{--max:1180px;--gap:12px;--r:12px}
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,"Noto Sans JP",sans-serif;margin:0;color:#111;background:#fafafa;line-height:1.6}
+  header{background:#111;color:#fff;padding:18px}
+  header h1{margin:0;font-size:1.2rem}
+  main{max-width:var(--max);margin:20px auto;padding:0 16px}
+  .panel{background:#fff;border:1px solid #e9e9e9;border-radius:var(--r);padding:14px}
+  .grid{display:grid;gap:var(--gap)}
+  @media(min-width:960px){.grid.cols-3{grid-template-columns:1.2fr 1fr 1fr}}
+  label{font-weight:600;font-size:.9rem}
+  input[type="number"], input[type="search"], input[type="text"], select{width:100%;padding:9px;border:1px solid #d7d7d7;border-radius:8px;background:#fff}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #ddd;border-radius:999px;padding:6px 10px;background:#fff;cursor:pointer;font-size:.9rem}
+  .chip input{accent-color:#111}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  button{cursor:pointer;border:1px solid #111;background:#111;color:#fff;padding:10px 14px;border-radius:8px}
+  button.ghost{background:#fff;color:#111}
+  a.button{display:inline-flex;align-items:center;gap:6px;text-decoration:none;border:1px solid #111;background:#fff;color:#111;padding:8px 12px;border-radius:8px}
+  .bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0}
+  .bar small{opacity:.8}
+  .list{display:grid;gap:12px}
+  .card{background:#fff;border:1px solid #e9e9e9;border-radius:12px;padding:14px}
+  .card h3{margin:.2rem 0 .4rem;font-size:1.04rem}
+  .meta{font-size:.84rem;color:#555;display:flex;flex-wrap:wrap;gap:10px}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  .tag{font-size:.8rem;border:1px solid #ddd;border-radius:999px;padding:3px 8px;background:#fff}
+  .pill{font-size:.78rem;background:#111;color:#fff;border-radius:999px;padding:3px 8px}
+  .fav{margin-left:auto}
+  .empty{padding:24px;text-align:center;color:#666}
+  .sr{position:absolute;left:-9999px}
+  .hint{font-size:.86rem;color:#666}
+  .danger{color:#b00020}
+  footer{max-width:var(--max);margin:28px auto 60px;padding:0 16px;color:#666;font-size:.9rem}
+  .note{border-left:4px solid #111;background:#f3f3f3;padding:10px;border-radius:6px}
+  .uploader{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .uploader input[type=file]{display:none}
+  .kbd{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;background:#eee;border-radius:6px;padding:2px 6px;border:1px solid #ddd}
+</style>
+</head>
+<body>
+<header><h1>九州 ひとり親家庭支援ナビ</h1></header>
+
+<main>
+  <!-- フィルター -->
+  <section class="panel grid cols-3" aria-labelledby="filters-title">
+    <h2 id="filters-title" class="sr">検索条件</h2>
+
+    <div>
+      <label for="pref">都道府県</label>
+      <select id="pref" aria-label="都道府県">
+        <option value="全九州">全九州</option>
+        <option>福岡県</option><option>佐賀県</option><option>長崎県</option>
+        <option>熊本県</option><option>大分県</option><option>宮崎県</option><option>鹿児島県</option>
+        <option>沖縄県</option>
+      </select>
+      <div class="hint">※ 沖縄は必要に応じて含外を選択。市区町村はデータから自動抽出。</div>
+    </div>
+
+    <div>
+      <label for="city">市区町村</label>
+      <input id="city" list="citylist" placeholder="例: 福岡市博多区 / 佐世保市" aria-label="市区町村">
+      <datalist id="citylist"></datalist>
+    </div>
+
+    <div>
+      <label for="q">テキスト検索</label>
+      <input type="search" id="q" placeholder="制度名・キーワード（複数語AND）" aria-label="テキスト検索">
+    </div>
+
+    <div>
+      <label>一次分類（ご指定の5カテゴリ）</label>
+      <div id="cats" class="chips"></div>
+    </div>
+
+    <div>
+      <label>ソース種別</label>
+      <div class="chips">
+        <label class="chip"><input type="checkbox" value="公的" class="src">公的（国/県/市町村）</label>
+        <label class="chip"><input type="checkbox" value="民間" class="src">民間（NPO/企業）</label>
+      </div>
+    </div>
+
+    <div>
+      <label>支援タイプ</label>
+      <div id="types" class="chips"></div>
+    </div>
+
+    <div>
+      <label for="ptype">ひとり親区分</label>
+      <select id="ptype" aria-label="ひとり親区分">
+        <option value="">指定なし</option>
+        <option value="母子">母子</option>
+        <option value="父子">父子</option>
+        <option value="寡婦">寡婦</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <div style="flex:1;min-width:180px">
+        <label for="income">世帯年収（万円）上限</label>
+        <input type="number" id="income" inputmode="numeric" min="0" step="10" placeholder="例: 350">
+      </div>
+      <div style="flex:1;min-width:180px">
+        <label for="age">子の年齢（歳）上限</label>
+        <input type="number" id="age" inputmode="numeric" min="0" max="23" step="1" placeholder="例: 12">
+      </div>
+    </div>
+
+    <div class="row">
+      <label class="chip"><input type="checkbox" id="onlineOnly">オンライン申請あり</label>
+      <label class="chip"><input type="checkbox" id="openOnly">募集中のみ</label>
+    </div>
+
+    <div class="actions">
+      <button id="searchBtn">検索する</button>
+      <button class="ghost" id="clearBtn">条件クリア</button>
+      <a href="#" class="button" id="shareBtn">共有リンク</a>
+    </div>
+  </section>
+
+  <div class="row" style="justify-content:space-between;margin-top:10px">
+    <div class="uploader">
+      <label for="file" class="button ghost" title="JSONまたはCSVを読み込み">データ読込</label>
+      <input id="file" type="file" accept=".json,.csv" />
+      <a id="dlCsv" class="button" href="#" download="kyushu-programs-template.csv">CSVテンプレDL</a>
+      <a id="dlJson" class="button" href="#" download="kyushu-programs-template.json">JSONテンプレDL</a>
+      <small class="hint">`kyushu-programs.json` が同階層にあれば自動読込。ローカルでfetch不可の場合はここから投入。</small>
+    </div>
+    <div class="row">
+      <label for="sort" class="sr">並び順</label>
+      <select id="sort">
+        <option value="score">おすすめ順</option>
+        <option value="deadline">締切が近い順</option>
+        <option value="updated">更新が新しい順</option>
+        <option value="name">五十音順</option>
+      </select>
+      <small id="resultCount">0件</small>
+    </div>
+  </div>
+
+  <section class="list" id="list" aria-live="polite"></section>
+
+  <footer>
+    <div class="note">
+      <strong>データ運用指針</strong>：一次情報（国・県・市区町村・団体公式）を必ず参照し最新化。恋愛/再婚関連は公的「結婚応援」やコミュニティ中心に掲載（成人向け有害サービスは非掲載）。  
+      <span class="hint">うまくいけば、仕事も恋も—UIはシンプルに。😉</span>
+    </div>
+  </footer>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  // ====== 設定 ======
+  const CATS = ["お金","仕事","こども","共感・共有","恋愛"];
+  const TYPES = ["給付/現金","割引/減免","物品/食支援","住まい","就労/職業訓練","学習/保育/教育","医療/健康","相談/メンタル","法務/手続き","イベント/コミュニティ","その他"];
+  const PREFS_KYUSHU = ["福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"];
+
+  // データスキーマ（参考）
+  // {
+  //   id: "fukuoka-jido1",
+  //   name: "（例）福岡市 児童扶養手当",
+  //   source_type: "公的" | "民間",
+  //   provider_level: "国" | "都道府県" | "市区町村" | "民間",
+  //   provider_name: "福岡市",
+  //   prefecture: "福岡県",
+  //   municipality: "福岡市",
+  //   categories_top: ["お金","こども"],          // ご指定5分類
+  //   support_types: ["給付/現金","相談/メンタル"], // 上記TYPESから
+  //   parent_types: [], // ["母子","父子","寡婦"] 空=制限なし
+  //   income_max_man: 960,     // 万円 null許容
+  //   child_age_max: 18,       // 歳 null許容
+  //   benefit: "月額給付（所得に応じ）",
+  //   description: "概要",
+  //   deadline: "随時" | "2025-12-31",
+  //   application: "オンライン" | "窓口" | "郵送" | "複数",
+  //   online: true,            // 申請オンライン可
+  //   status: "募集中" | "終了" | "停止" | "不明",
+  //   url: "https://example",
+  //   contact_url: "https://example",
+  //   updatedAt: "2025-08-01"
+  // }
+
+  // UI要素
+  const $pref = document.getElementById('pref');
+  const $city = document.getElementById('city');
+  const $citylist = document.getElementById('citylist');
+  const $q = document.getElementById('q');
+  const $cats = document.getElementById('cats');
+  const $types = document.getElementById('types');
+  const $ptype = document.getElementById('ptype');
+  const $income = document.getElementById('income');
+  const $age = document.getElementById('age');
+  const $onlineOnly = document.getElementById('onlineOnly');
+  const $openOnly = document.getElementById('openOnly');
+  const $searchBtn = document.getElementById('searchBtn');
+  const $clearBtn = document.getElementById('clearBtn');
+  const $shareBtn = document.getElementById('shareBtn');
+  const $sort = document.getElementById('sort');
+  const $list = document.getElementById('list');
+  const $resultCount = document.getElementById('resultCount');
+  const $file = document.getElementById('file');
+  const $dlCsv = document.getElementById('dlCsv');
+  const $dlJson = document.getElementById('dlJson');
+
+  // お気に入り
+  const FAVKEY = 'kyushu_sp_favs_v1';
+  const favs = new Set(JSON.parse(localStorage.getItem(FAVKEY) || '[]'));
+
+  // データ本体（起動時はダミー最小）
+  let DATA = [
+    {
+      id:"sample-fukuoka-1",
+      name:"（見本）福岡市 児童扶養手当",
+      source_type:"公的", provider_level:"市区町村", provider_name:"福岡市",
+      prefecture:"福岡県", municipality:"福岡市",
+      categories_top:["お金","こども"], support_types:["給付/現金"],
+      parent_types:[], income_max_man:null, child_age_max:18,
+      benefit:"月額給付（所得連動）", description:"※実運用では一次情報に差し替え",
+      deadline:"随時", application:"窓口", online:false, status:"募集中",
+      url:"#", contact_url:"#", updatedAt:"2025-08-01"
+    },
+    {
+      id:"sample-npo-1",
+      name:"（見本）NPOピアサポート九州：交流会",
+      source_type:"民間", provider_level:"民間", provider_name:"NPOピアサポート九州",
+      prefecture:"福岡県", municipality:"北九州市",
+      categories_top:["共感・共有","恋愛"], support_types:["イベント/コミュニティ","相談/メンタル"],
+      parent_types:[], income_max_man:null, child_age_max:null,
+      benefit:"交流会・支え合い", description:"ひとり親の仲間作り、情報交換。再婚やパートナーシップの悩みも相談可。",
+      deadline:"2025-12-31", application:"オンライン", online:true, status:"募集中",
+      url:"#", contact_url:"#", updatedAt:"2025-07-15"
+    }
+  ];
+
+  // 初期UI構築
+  function renderChips(container, items, cls){
+    container.innerHTML = items.map((t,i)=>`<label class="chip"><input type="checkbox" class="${cls}" value="${t}">${t}</label>`).join('');
+  }
+  renderChips($cats, CATS, 'cat');
+  renderChips($types, TYPES, 'type');
+
+  // 正規化（検索用）
+  const norm = s => (s||"").toString().toLowerCase().normalize('NFKC');
+
+  // 日付系
+  const fmtDate = iso => (!iso || iso==="随時") ? "随時" : new Date(iso+"T00:00:00+09:00").toISOString().slice(0,10);
+  const daysUntil = iso => {
+    if(!iso || iso==="随時") return Infinity;
+    const now = new Date();
+    const d = new Date(iso+"T23:59:59+09:00");
+    return Math.ceil((d - now)/(1000*60*60*24));
+  };
+
+  // 都市候補の再構築
+  function rebuildCityList(){
+    const pref = $pref.value;
+    const set = new Set();
+    DATA.forEach(r=>{
+      if(pref==="全九州" || r.prefecture===pref){
+        if(r.municipality) set.add(r.municipality);
+      }
+    });
+    const arr = Array.from(set).sort((a,b)=>a.localeCompare(b,"ja"));
+    $citylist.innerHTML = arr.map(x=>`<option value="${escapeHtml(x)}">`).join('');
+  }
+
+  // スコアリング
+  function score(item, f){
+    let s = 0;
+    // 地域
+    if(f.pref==="全九州" || item.prefecture===f.pref) s+=5;
+    if(f.city && item.municipality && item.municipality===f.city) s+=4;
+    // カテゴリ
+    s += intersectCount(item.categories_top, f.cats)*3;
+    // タイプ
+    s += intersectCount(item.support_types, f.types)*2;
+    // ソース
+    if(f.sources.length){
+      s += f.sources.includes(item.source_type) ? 2 : -3;
+    }
+    // 親区分
+    if(f.ptype){
+      s += (!item.parent_types.length || item.parent_types.includes(f.ptype)) ? 2 : -4;
+    }
+    // 年収・年齢
+    if(f.income!=null && item.income_max_man!=null){
+      s += (f.income <= item.income_max_man) ? 2 : -6;
+    }
+    if(f.age!=null && item.child_age_max!=null){
+      s += (f.age <= item.child_age_max) ? 2 : -4;
+    }
+    // オンライン申請
+    if(f.onlineOnly){ s += item.online ? 1 : -2; }
+    // ステータス
+    if(f.openOnly){ s += (item.status==="募集中") ? 1 : -3; }
+    // テキスト
+    if(f.q){
+      const hay = norm(item.name+" "+item.description+" "+item.provider_name+" "+item.municipality+" "+item.prefecture);
+      const ok = f.q.split(/\s+/).every(t=>hay.includes(t));
+      s += ok ? 4 : -3;
+    }
+    // 期限近さ
+    const du = daysUntil(item.deadline);
+    if(Number.isFinite(du)){
+      if(du<=14) s += 3; else if(du<=30) s += 2; else if(du<=90) s += 1;
+    }
+    return s;
+  }
+  const intersectCount = (a=[],b=[]) => b.filter(x=>a.includes(x)).length;
+
+  // フィルタ＆並べ替え
+  function filterAndSort(){
+    const f = readFilters();
+    let results = DATA.filter(it=>{
+      if(f.pref!=="全九州" && it.prefecture!==f.pref) return false;
+      if(f.city && it.municipality!==f.city) return false;
+      if(f.cats.length && !f.cats.some(c=>it.categories_top.includes(c))) return false;
+      if(f.types.length && !f.types.some(t=>it.support_types.includes(t))) return false;
+      if(f.sources.length && !f.sources.includes(it.source_type)) return false;
+      if(f.ptype){
+        if(it.parent_types.length && !it.parent_types.includes(f.ptype)) return false;
+      }
+      if(f.income!=null && it.income_max_man!=null && f.income>it.income_max_man) return false;
+      if(f.age!=null && it.child_age_max!=null && f.age>it.child_age_max) return false;
+      if(f.onlineOnly && !it.online) return false;
+      if(f.openOnly && it.status!=="募集中") return false;
+      if(f.q){
+        const hay = norm(it.name+" "+it.description+" "+it.provider_name+" "+it.municipality+" "+it.prefecture);
+        const ok = f.q.split(/\s+/).every(t=>hay.includes(t));
+        if(!ok) return false;
+      }
+      return true;
+    }).map(it=>({...it,_score:score(it, f)}));
+
+    // 並び順
+    const s = $sort.value;
+    results.sort((a,b)=>{
+      if(s==="score") return b._score - a._score;
+      if(s==="deadline"){
+        const da = daysUntil(a.deadline), db = daysUntil(b.deadline);
+        return da - db;
+      }
+      if(s==="updated"){
+        return new Date(b.updatedAt) - new Date(a.updatedAt);
+      }
+      if(s==="name"){
+        return a.name.localeCompare(b.name,"ja");
+      }
+      return 0;
+    });
+
+    renderList(results);
+    $resultCount.textContent = `${results.length}件`;
+    return results;
+  }
+
+  // レンダリング
+  function renderList(items){
+    if(!items.length){
+      $list.innerHTML = `<div class="empty">該当なし。条件を緩めて再検索してください。</div>`;
+      return;
+    }
+    $list.innerHTML = items.map(it=>{
+      const fav = favs.has(it.id);
+      const cats = it.categories_top.map(x=>`<span class="tag">${escapeHtml(x)}</span>`).join('');
+      const types = it.support_types.map(x=>`<span class="tag">${escapeHtml(x)}</span>`).join('');
+      const ptypes = (it.parent_types.length? it.parent_types : ["制限なし"]).map(p=>`<span class="pill">${escapeHtml(p)}</span>`).join('');
+      const inc = (it.income_max_man!=null) ? `${it.income_max_man}万円以下目安` : `所得条件あり/要確認`;
+      const age = (it.child_age_max!=null) ? `子${it.child_age_max}歳まで` : `年齢条件なし/要確認`;
+      const dl = fmtDate(it.deadline);
+      const upd = fmtDate(it.updatedAt);
+      return `
+        <article class="card" data-id="${escapeHtml(it.id)}">
+          <h3>${escapeHtml(it.name)}</h3>
+          <div class="meta">
+            <span>${escapeHtml(it.source_type)}・${escapeHtml(it.provider_level)}：${escapeHtml(it.provider_name)}</span>
+            <span>地域：${escapeHtml(it.prefecture)} ${escapeHtml(it.municipality||"")}</span>
+            <span>最終更新：${escapeHtml(upd)}</span>
+            <span>締切：<strong>${escapeHtml(dl)}</strong></span>
+            <span>申請：${escapeHtml(it.application||"不明")}${it.online?"（オンライン可）":""}</span>
+            <span>状態：${escapeHtml(it.status||"不明")}</span>
+          </div>
+          <div class="tags">${cats}</div>
+          <div class="tags">${types}</div>
+          <p>${escapeHtml(it.description||"")}</p>
+          <div class="row">
+            <span class="tag">所得目安：${escapeHtml(inc)}</span>
+            <span class="tag">${escapeHtml(age)}</span>
+            ${ptypes}
+            <a class="button" href="${it.url||'#'}" target="_blank" rel="noopener">詳細</a>
+            ${it.contact_url? `<a class="button" href="${it.contact_url}" target="_blank" rel="noopener">問い合わせ</a>` : ""}
+            <button class="ghost fav" aria-pressed="${fav?'true':'false'}">${fav?'★ 保存済':'☆ 保存'}</button>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    // お気に入りトグル
+    Array.from($list.querySelectorAll('.fav')).forEach(btn=>{
+      btn.addEventListener('click', (e)=>{
+        const card = e.target.closest('.card');
+        const id = card?.dataset?.id;
+        if(!id) return;
+        if(favs.has(id)) favs.delete(id); else favs.add(id);
+        localStorage.setItem(FAVKEY, JSON.stringify(Array.from(favs)));
+        filterAndSort();
+      });
+    });
+  }
+
+  // 共有リンク
+  function writeFiltersToURL(){
+    const f = readFilters();
+    const p = new URLSearchParams({
+      pref:f.pref||"",
+      city:f.city||"",
+      q:f.q||"",
+      cats:f.cats.join(','),
+      types:f.types.join(','),
+      srcs:f.sources.join(','),
+      ptype:f.ptype||"",
+      income: (f.income??""),
+      age: (f.age??""),
+      online: f.onlineOnly? "1":"",
+      open: f.openOnly? "1":"",
+      sort:$sort.value||"score"
+    });
+    const url = `${location.pathname}?${p.toString()}`;
+    history.replaceState(null,"",url);
+    return location.href;
+  }
+  function readFiltersFromURL(){
+    const p = new URLSearchParams(location.search);
+    $pref.value = p.get('pref') || "全九州";
+    $city.value = p.get('city') || "";
+    $q.value = p.get('q') || "";
+    setCheckedByList('.cat', (p.get('cats')||"").split(',').filter(Boolean));
+    setCheckedByList('.type', (p.get('types')||"").split(',').filter(Boolean));
+    setCheckedByList('.src', (p.get('srcs')||"").split(',').filter(Boolean));
+    $ptype.value = p.get('ptype') || "";
+    $income.value = p.get('income') || "";
+    $age.value = p.get('age') || "";
+    document.getElementById('onlineOnly').checked = !!p.get('online');
+    document.getElementById('openOnly').checked = !!p.get('open');
+    $sort.value = p.get('sort') || "score";
+  }
+  function setCheckedByList(selector, values){
+    const set = new Set(values);
+    document.querySelectorAll(selector).forEach(cb=>cb.checked = set.has(cb.value));
+  }
+
+  function readFilters(){
+    const cats = Array.from(document.querySelectorAll('.cat:checked')).map(x=>x.value);
+    const types = Array.from(document.querySelectorAll('.type:checked')).map(x=>x.value);
+    const sources = Array.from(document.querySelectorAll('.src:checked')).map(x=>x.value);
+    const income = parseIntOrNull($income.value);
+    const age = parseIntOrNull($age.value);
+    return {
+      pref:$pref.value || "全九州",
+      city:$city.value.trim(),
+      q:norm($q.value.trim()),
+      cats, types, sources,
+      ptype:$ptype.value || "",
+      income, age,
+      onlineOnly:$onlineOnly.checked,
+      openOnly:$openOnly.checked
+    };
+  }
+  const parseIntOrNull = v=>{const n=parseInt(String(v).trim(),10);return Number.isFinite(n)?n:null;};
+
+  // 文字エスケープ
+  function escapeHtml(str){
+    return String(str)
+      .replaceAll('&','&amp;').replaceAll('<','&lt;')
+      .replaceAll('>','&gt;').replaceAll('"','&quot;')
+      .replaceAll("'","&#39;");
+  }
+
+  // イベント束ね
+  function bindEvents(){
+    $searchBtn.addEventListener('click', ()=>{ writeFiltersToURL(); filterAndSort(); });
+    $clearBtn.addEventListener('click', ()=>{
+      location.search = "";
+      document.querySelectorAll('input[type=checkbox]').forEach(cb=>cb.checked=false);
+      ['q','city','income','age'].forEach(id=>document.getElementById(id).value="");
+      $pref.value = "全九州"; $ptype.value="";
+      $sort.value="score";
+      rebuildCityList(); filterAndSort();
+    });
+    $sort.addEventListener('change', ()=>{ writeFiltersToURL(); filterAndSort(); });
+    ['pref','city','q','income','age'].forEach(id=>{
+      document.getElementById(id).addEventListener('keydown',(e)=>{ if(e.key==='Enter'){ e.preventDefault(); $searchBtn.click(); } });
+    });
+    $pref.addEventListener('change', ()=>{ rebuildCityList(); });
+
+    $shareBtn.addEventListener('click',(e)=>{
+      e.preventDefault();
+      const url = writeFiltersToURL();
+      navigator.clipboard?.writeText(url).then(()=>{
+        $shareBtn.textContent = "リンクをコピーしました";
+        setTimeout(()=>{$shareBtn.textContent="共有リンク";},1600);
+      }).catch(()=>{ alert("URLをコピーできませんでした: " + url); });
+    });
+
+    // テンプレ生成
+    $dlCsv.addEventListener('click', (e)=>{ e.preventDefault(); downloadBlob(buildCsvTemplate(), 'kyushu-programs-template.csv', 'text/csv;charset=utf-8'); });
+    $dlJson.addEventListener('click', (e)=>{ e.preventDefault(); downloadBlob(buildJsonTemplate(), 'kyushu-programs-template.json', 'application/json'); });
+
+    // ファイル読込
+    $file.addEventListener('change', async (e)=>{
+      const f = e.target.files?.[0]; if(!f) return;
+      try{
+        const txt = await f.text();
+        if(f.name.endsWith('.json')) loadFromJson(txt);
+        else if(f.name.endsWith('.csv')) loadFromCsv(txt);
+        else alert('JSONまたはCSVに対応しています。');
+      }catch(err){ alert('読み込みに失敗しました: '+err.message); }
+    });
+  }
+
+  // CSV/JSONテンプレ
+  function buildJsonTemplate(){
+    const tmpl = [{
+      id:"pref-oita-sample",
+      name:"（サンプル）大分県 就労訓練給付",
+      source_type:"公的", provider_level:"都道府県", provider_name:"大分県",
+      prefecture:"大分県", municipality:"",
+      categories_top:["仕事"], support_types:["就労/職業訓練"],
+      parent_types:[], income_max_man:null, child_age_max:null,
+      benefit:"訓練中の支援金（条件あり）", description:"説明文",
+      deadline:"随時", application:"オンライン", online:true, status:"募集中",
+      url:"https://example", contact_url:"", updatedAt:"2025-08-01"
+    }];
+    return JSON.stringify(tmpl, null, 2);
+  }
+  function buildCsvTemplate(){
+    const head = ["id","name","source_type","provider_level","provider_name","prefecture","municipality","categories_top","support_types","parent_types","income_max_man","child_age_max","benefit","description","deadline","application","online","status","url","contact_url","updatedAt"];
+    const row = ["pref-oita-sample","（サンプル）大分県 就労訓練給付","公的","都道府県","大分県","大分県","","仕事","就労/職業訓練","","","","訓練中の支援金（条件あり）","説明文","随時","オンライン","true","募集中","https://example","","2025-08-01"];
+    return head.join(",")+"\n"+row.map(csvEsc).join(",");
+  }
+  const csvEsc = v=>{
+    const s=String(v??"");
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s;
+  }
+
+  function downloadBlob(text, name, type){
+    const blob = new Blob([text], {type});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download=name; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // データロード
+  async function tryFetchJson(){
+    try{
+      const res = await fetch('./kyushu-programs.json', {cache:'no-store'});
+      if(!res.ok) throw new Error(res.status+' '+res.statusText);
+      const txt = await res.text();
+      loadFromJson(txt, true);
+      console.info('kyushu-programs.json を読み込みました');
+    }catch(e){
+      console.warn('自動読込なし（ローカルfile://や未配置が原因の可能性）', e);
+      // 手動投入を促しつつ、起動
+      rebuildCityList(); filterAndSort();
+    }
+  }
+  function loadFromJson(txt, overwrite=true){
+    let arr = JSON.parse(txt);
+    if(!Array.isArray(arr)) throw new Error('JSONは配列である必要があります');
+    arr = arr.map(coerceRecord);
+    DATA = overwrite ? arr : DATA.concat(arr);
+    rebuildCityList(); filterAndSort(); writeFiltersToURL();
+  }
+  function loadFromCsv(txt){
+    // 簡易CSVパーサ（カンマ・クォート対応）
+    const rows = parseCSV(txt);
+    const [head, ...body] = rows;
+    const idx = Object.fromEntries(head.map((k,i)=>[k,i]));
+    const arr = body.filter(r=>r.length).map(r=>{
+      const get = k => r[idx[k]] ?? "";
+      const toArr = k => String(get(k)).split(/\s*[,/]\s*/).filter(Boolean);
+      const toBool = k => /^true$/i.test(String(get(k)).trim());
+      const toNum = k => { const v=String(get(k)).trim(); return v===""?null:Number(v); };
+      return coerceRecord({
+        id:get("id"), name:get("name"),
+        source_type:get("source_type"), provider_level:get("provider_level"), provider_name:get("provider_name"),
+        prefecture:get("prefecture"), municipality:get("municipality"),
+        categories_top: toArr("categories_top"),
+        support_types: toArr("support_types"),
+        parent_types: toArr("parent_types"),
+        income_max_man: toNum("income_max_man"),
+        child_age_max: toNum("child_age_max"),
+        benefit:get("benefit"), description:get("description"),
+        deadline:get("deadline"), application:get("application"),
+        online: toBool("online"), status:get("status"),
+        url:get("url"), contact_url:get("contact_url"), updatedAt:get("updatedAt")
+      });
+    });
+    DATA = arr;
+    rebuildCityList(); filterAndSort(); writeFiltersToURL();
+  }
+  function coerceRecord(o){
+    // 最低限の型・値補正
+    o.categories_top = Array.isArray(o.categories_top) ? o.categories_top : String(o.categories_top||"").split(/\s*[,/]\s*/).filter(Boolean);
+    o.support_types = Array.isArray(o.support_types) ? o.support_types : String(o.support_types||"").split(/\s*[,/]\s*/).filter(Boolean);
+    o.parent_types = Array.isArray(o.parent_types) ? o.parent_types : String(o.parent_types||"").split(/\s*[,/]\s*/).filter(Boolean);
+    o.income_max_man = o.income_max_man===""||o.income_max_man==null? null : Number(o.income_max_man);
+    o.child_age_max = o.child_age_max===""||o.child_age_max==null? null : Number(o.child_age_max);
+    o.online = Boolean(o.online);
+    o.prefecture = o.prefecture||"";
+    o.municipality = o.municipality||"";
+    o.updatedAt = o.updatedAt||"";
+    return o;
+  }
+
+  // CSVパース（RFC4180準拠の簡易版）
+  function parseCSV(text){
+    const rows=[]; let row=[]; let field=""; let inQ=false;
+    for(let i=0;i<text.length;i++){
+      const c=text[i], n=text[i+1];
+      if(inQ){
+        if(c==='"' && n==='"'){ field+='"'; i++; continue; }
+        if(c==='"'){ inQ=false; continue; }
+        field+=c; continue;
+      }else{
+        if(c==='"'){ inQ=true; continue; }
+        if(c===','){ row.push(field); field=""; continue; }
+        if(c==='\n'){ row.push(field); rows.push(row); row=[]; field=""; continue; }
+        if(c==='\r'){ continue; }
+        field+=c;
+      }
+    }
+    row.push(field); rows.push(row);
+    return rows.filter(r=>!(r.length===1 && r[0]===""));
+  }
+
+  // 起動
+  function init(){
+    readFiltersFromURL();
+    rebuildCityList();
+    bindEvents();
+    filterAndSort();
+    tryFetchJson(); // 配置されていれば自動読込
+  }
+  document.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+</body>
+</html>
